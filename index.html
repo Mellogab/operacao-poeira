@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset=utf8><link rel="icon" href="data:,"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Operação Poeira</title>
+<meta name="claude:search" content="Jogo de tiro em primeira pessoa tático em rodadas, no estilo Counter-Strike, contra bots, com mapas de deserto, neve, crepúsculo e selva. O jogador compra armas, planta a bomba em A ou B e vence a partida. Funciona com teclado e mouse ou toque. FPS 3D de deserto em português.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: canvas em tela cheia, HUD nos cantos, painéis centrais */
+:root{color-scheme:dark;--bg:#14130f;--panel:rgba(20,19,15,.88);--fg:#f2ead8;--dim:#a89f8a;--hud:#ffc54d;--ct:#6fb4ff;--bad:#ff5a47;--f:"Rajdhani","Arial Narrow",sans-serif}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font:600 16px var(--f);user-select:none;-webkit-user-select:none;touch-action:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-sizing:border-box}
+canvas#c,canvas#hud{position:fixed;inset:0;width:100%;height:100%}
+#hud{pointer-events:none}
+.a{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+#radar{top:calc(8px + env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));width:min(130px,28vw);height:min(130px,28vw);background:var(--panel);border:1px solid #6b624e}
+#top{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:20px}
+#hp{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:30px;color:var(--hud)}
+#ammo{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:30px;color:var(--hud);text-align:right}
+#msg{top:22%;left:0;right:0;text-align:center;font-size:24px;padding:0 20px}
+#feed{top:calc(48px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));text-align:right;font-size:14px}
+#cross{left:50%;top:50%;width:0;height:0}
+#cross i{position:absolute;background:#7dff8a;width:8px;height:2px;top:-1px}
+#cross i:nth-child(2){transform:rotate(180deg);transform-origin:0 50%}
+#cross i:nth-child(3){transform:rotate(90deg);transform-origin:0 50%}
+#cross i:nth-child(4){transform:rotate(-90deg);transform-origin:0 50%}
+#hurt{inset:0;box-shadow:inset 0 0 120px var(--bad);opacity:0}
+#bar{left:30%;right:30%;top:62%;height:8px;background:#0008}#bar i{display:block;height:100%;background:var(--hud)}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0009;z-index:5;padding:12px}
+.box{width:100%;background:var(--panel);border-top:3px solid var(--hud);padding:18px 22px;max-width:520px;max-height:100%;overflow:auto;touch-action:pan-y}
+h1{margin:0 0 6px;font-size:40px;line-height:1;text-transform:uppercase;letter-spacing:.04em}
+p{margin:6px 0;color:var(--dim)}
+button{font:700 17px var(--f);background:#2c291f;color:var(--fg);border:1px solid #6b624e;padding:9px 14px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--hud)}button:disabled{opacity:.4}
+.go{background:var(--hud);color:#14130f;border:0;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.g3{grid-template-columns:1fr 1fr 1fr}.grid button{margin:0!important}
+.t{position:fixed;display:none;z-index:2;border-radius:50%;width:58px;height:58px;padding:0;background:#0007;font-size:13px}
+.touch .t{display:block}
+#bf{right:max(20px,env(safe-area-inset-right,0px));bottom:90px;width:78px;height:78px;border-color:var(--bad)}
+#bj{right:110px;bottom:56px}#br{right:110px;bottom:130px}#be{right:max(24px,env(safe-area-inset-right,0px));bottom:184px}
+#bm{right:106px;bottom:194px}#bm.t{width:62px;height:62px;border:2px solid #ffc54d;font-size:14px}#bc{right:176px;bottom:12px}#bs{right:176px;bottom:216px}#bg{right:176px;bottom:80px}#bl{right:176px;bottom:148px}
+.t{width:52px;height:52px;font-size:12px}.t.on{background:#ffc54d99}
+#bw{left:50%;margin-left:-135px;bottom:6px}#bb{left:50%;margin-left:83px;bottom:6px}
+#stick{position:fixed;width:100px;height:100px;border:2px solid #fff6;border-radius:50%;display:none;pointer-events:none}
+#stick i{position:absolute;width:40px;height:40px;left:28px;top:28px;border-radius:50%;background:#fff6}
+.panel{background:radial-gradient(ellipse at 50% 25%,#2d2515d9,#0a0907f2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.box{border:1px solid #ffffff1a;border-top:3px solid var(--hud);border-radius:16px;box-shadow:0 24px 70px #000b;padding:22px 24px;background:linear-gradient(180deg,#27231a,#16140e)}
+h1{font-size:46px;background:linear-gradient(180deg,#ffe6a3,#ffae2b);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.07em}
+.tag{display:inline-block;margin:2px 0 14px;padding:3px 10px;border:1px solid #ffc54d66;border-radius:99px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--hud)}
+.lb{margin:14px 0 2px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--hud)}
+button{border-radius:10px;background:#2f2b20;border:1px solid #ffffff22;transition:transform .08s,background .15s,border-color .15s}
+button:hover:not(:disabled){background:#3d382a;border-color:var(--hud)}button:active:not(:disabled){transform:scale(.97)}
+.go,.go:hover:not(:disabled){background:linear-gradient(180deg,#ffd873,#f0a81f);color:#14130f;border:0;box-shadow:0 4px 16px #f0a81f44}
+.go:hover:not(:disabled){filter:brightness(1.08)}
+#items button{text-align:center}
+.t{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border:1.5px solid #ffffff55;background:#0007;box-shadow:0 2px 10px #0009}
+.t.on{background:#ffc54dcc;color:#14130f}
+/* ---- layout responsivo: tudo escala com a altura da tela ---- */
+:root{--u:clamp(36px,12.5vh,56px);--g:calc(var(--u)*.14);--b:max(8px,env(safe-area-inset-bottom,0px));--r:max(12px,env(safe-area-inset-right,0px))}
+.t{width:var(--u);height:var(--u);font-size:clamp(10px,calc(var(--u)*.25),14px)}
+#bf{width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);right:var(--r);bottom:var(--b)}
+#be{right:var(--r);bottom:calc(var(--b) + var(--u)*1.5 + var(--g))}
+#bj{right:calc(var(--r) + var(--u)*1.5 + var(--g));bottom:var(--b)}
+#br{right:calc(var(--r) + var(--u)*1.5 + var(--g));bottom:calc(var(--b) + var(--u) + var(--g))}
+#bm.t{width:calc(var(--u)*1.15);height:calc(var(--u)*1.15);right:calc(var(--r) + var(--u)*1.5 + var(--g));bottom:calc(var(--b) + (var(--u) + var(--g))*2)}
+#bc,#bg,#bl,#bs{right:calc(var(--r) + var(--u)*2.7 + var(--g)*2)}
+#bc{bottom:var(--b)}#bg{bottom:calc(var(--b) + var(--u) + var(--g))}#bl{bottom:calc(var(--b) + (var(--u) + var(--g))*2)}#bs{bottom:calc(var(--b) + (var(--u) + var(--g))*3)}
+#bw{margin-left:calc(var(--u)*-3.6);bottom:var(--b)}#bb{margin-left:calc(var(--u)*2.6);bottom:var(--b)}
+/* menus roláveis em qualquer orientação */
+.panel{align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.rot .panel{touch-action:pan-x}
+.box{margin:auto;max-height:none;overflow:visible;touch-action:auto}
+@media (max-height:460px){.box{padding:12px 16px}h1{font-size:30px}.lb{margin:8px 0 2px}.grid{margin:6px 0}
+#creator .box{max-width:680px;display:grid;grid-template-columns:150px 1fr;column-gap:18px;align-items:start}#creator h1{grid-column:1/3;margin:0 0 4px}
+#hcv{grid-column:1;grid-row:2/7;width:150px;height:165px;margin:0!important}#creator .lb,#hnm,#creator .swr{grid-column:2}#hsave{grid-column:1/3}.sw{width:36px;height:36px}}
+#cutVoice{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;padding:6px 12px;font-size:13px;background:#0008}
+#hnm{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ffffff33;background:#0f0e0a;color:#f2ead8;font:700 18px Rajdhani,sans-serif}
+.swr{display:flex;gap:10px;flex-wrap:wrap}.sw{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid #fff4}
+#perchBtn{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;padding:8px 16px;background:#000a}
+#cut{position:fixed;inset:0;z-index:30;background:#000;cursor:pointer}#cutC{width:100%;height:100%;display:block}
+#cutB{position:absolute;left:0;right:0;bottom:calc(11vh + env(safe-area-inset-bottom,0px));padding:16px 7vw 22px;background:linear-gradient(0deg,#000d,#0000);color:#f1ead8;font:600 clamp(15px,2.6vw,22px)/1.4 Rajdhani,sans-serif}
+#cutB b{display:block;margin-bottom:4px;letter-spacing:.14em;text-transform:uppercase;font-size:.85em}#cutB i{position:absolute;right:7vw;bottom:4px;font-size:.7em;opacity:.6;animation:bk 1.2s infinite}@keyframes bk{50%{opacity:.1}}
+#cutSkip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;padding:6px 12px;font-size:13px;background:#0008}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 58%,#000a 100%),linear-gradient(180deg,#0003,transparent 18%,transparent 82%,#0004)}
+#stick{border-color:#ffffff55;background:#ffffff10}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap"><script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<canvas id="c"></canvas>
+<div id="vig"></div><canvas id="hud"></canvas>
+<div id="stick"><i></i></div>
+<button class="t" id="bf">FOGO</button><button class="t" id="bj">PULAR</button><button class="t" id="br">RECAR.</button><button class="t" id="be">USAR</button><button class="t" id="bw">ARMA</button><button class="t" id="bb">LOJA</button><button class="t" id="bm">MIRA</button><button class="t" id="bc">AGACHA</button><button class="t" id="bs">CORRE</button><button class="t" id="bg">GRAN.</button><button class="t" id="bl">LUZ</button>
+<div class="panel" id="menu"><div class="box">
+<h1>Operação Poeira</h1>
+<p>Ataque com seus aliados contra um esquadrão de defensores. Plante a bomba em A ou B e proteja até explodir, ou elimine todos. Primeiro a vencer 5 rodadas leva.</p>
+<p id="help"></p>
+<p class="lb">Dificuldade</p><div class="grid g3" id="dif"><button data-d="0">Fácil</button><button data-d="1">Normal</button><button data-d="2">Difícil</button></div>
+<p class="lb">Mapa</p><div class="grid" id="mapa"><button>Poeira</button><button>Nevasca</button><button>Crepúsculo</button><button>Selva</button></div>
+<p class="lb">Inimigos</p><div class="grid g3" id="qtd"><button data-n="6">6</button><button data-n="9">9</button><button data-n="13">13</button></div>
+<div class="grid" id="modo" hidden><button>1 jogador</button><button>Coop local (2)</button></div>
+<p id="p2help" hidden>Tela dividida. Jogador 2 usa um controle (analógicos, RT atira, LT zoom, X recarrega, segure A para plantar, Y troca arma, B compra, L3 corre, R3 agacha, LB granada, direcional para cima granada de luz) ou o teclado: setas andam e giram, vírgula e ponto andam de lado, Enter atira, Shift direito recarrega, / planta, M troca arma, N compra, I mira, K agacha, L corre, O granada, P granada de luz.</p>
+<p class="lb">Desmembramento</p><div class="grid" id="dism"><button>Ligado</button><button>Desligado</button></div>
+<p class="lb">Gráficos</p><div class="grid g3" id="qual"><button>Super Ultra</button><button>Ultra</button><button>Leve</button></div>
+<button id="tomain" style="width:100%;margin-top:8px">Menu principal</button><canvas id="stats" width="480" height="170" hidden style="width:100%;margin-top:8px;background:#0006"></canvas>
+<button class="go" id="play">Jogar</button></div></div>
+<div class="panel" id="main" style="z-index:7;background:#14130ff2"><div class="box"><h1>Operação Poeira</h1><p>Ataque tático contra um esquadrão de defensores. Primeiro a vencer 5 rodadas leva.</p><p class="tag">Tático · primeiro a vencer 5 rodadas</p><button id="wwOpen" style="width:100%;margin-bottom:8px">Segunda Guerra · campanha</button><button id="hmOpen" style="width:100%;margin-bottom:8px">Modo Hitman · contratos de sniper</button><button class="go" id="stOpen" style="width:100%;margin-bottom:8px">Modo História</button><button id="mpOpen" style="width:100%;margin-bottom:8px">Jogar com amigos (online)</button>
+<button id="start" style="width:100%">Partida rápida</button></div></div>
+<div class="panel" id="story" hidden style="z-index:8"><div class="box"><h1>Modo História</h1><p class="tag">6 capítulos · progresso salvo</p><div id="chl"></div><button id="spOpen" style="width:100%;margin-top:8px">Missões especiais</button><button id="hOpen" style="width:100%;margin-top:8px">Criar meu soldado</button><button id="stBack" style="width:100%;margin-top:8px">Voltar</button></div></div>
+<div class="panel" id="brief" hidden style="z-index:9"><div class="box"><p class="tag" id="bTag"></p><h1 id="bT"></h1><p id="bX"></p><button class="go" id="bGo" style="width:100%"></button><button id="bAlt" style="width:100%;margin-top:8px">Capítulos</button></div></div>
+<div class="panel" id="creator" hidden style="z-index:9"><div class="box"><h1>Criar soldado</h1><canvas id="hcv" width="200" height="220" style="display:block;margin:6px auto;border-radius:12px"></canvas><p class="lb">Nome</p><input id="hnm" maxlength="14"><p class="lb">Uniforme</p><div id="hcol" class="swr"></div><p class="lb">Tom de pele</p><div id="hskin" class="swr"></div><button class="go" id="hsave" style="width:100%;margin-top:12px">Salvar soldado</button></div></div>
+<button id="perchBtn" hidden>Trocar posição ⟳ (X)</button>
+<div id="cut" hidden><canvas id="cutC"></canvas><div id="cutB"><b id="cutN"></b><span id="cutT"></span><i>toque para continuar</i></div><button id="cutVoice">🔊 Voz</button><button id="cutSkip">Pular ▸▸</button></div>
+<div class="panel" id="mp" hidden style="z-index:8;background:#14130ff2"><div class="box"><h1>Multiplayer</h1><p>Co-op online: você e um amigo contra os defensores, cada um no seu aparelho. Os dois precisam estar com internet e abrir este mesmo arquivo. Um cria a sala e passa o código de 4 letras, o outro entra com ele.</p><button class="go" id="mpH" style="width:100%">Criar sala</button><p>ou entre com o código do amigo</p><div style="display:flex;gap:8px"><input id="mpC" maxlength="4" placeholder="CÓDIGO" style="flex:1;min-width:0;font:700 20px var(--f);text-transform:uppercase;padding:8px;background:#2c291f;color:var(--fg);border:1px solid #6b624e;user-select:text;-webkit-user-select:text"><button id="mpJ">Entrar</button></div><p id="mpst"></p><button class="go" id="mpGo" hidden style="width:100%">Iniciar partida</button><button id="mpB" style="width:100%;margin-top:8px">Voltar</button></div></div>
+<div class="panel" id="shop" hidden><div class="box"><h1>Loja</h1><p id="cash"></p><div class="grid" id="items"></div><button class="go" id="close">Voltar ao jogo</button></div></div>
+<script type="module" src="/src/main.js"></script>
+
+</body></html>
